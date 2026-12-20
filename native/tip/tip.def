@@ -1,0 +1,7 @@
+LIBRARY "WeaselFluent.Tip.dll"
+
+EXPORTS
+    DllGetClassObject   PRIVATE
+    DllCanUnloadNow     PRIVATE
+    DllRegisterServer   PRIVATE
+    DllUnregisterServer PRIVATE
