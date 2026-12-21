@@ -31,6 +31,7 @@ public enum IpcCommand : uint
     SetAsciiMode = 8,
     CommitText = 9,
     EndSession = 10,
+    SetUiIntegrated = 11,
 }
 
 public enum EditAction : uint
@@ -48,6 +49,8 @@ public enum RequestFlags : uint
     KeyDown = 1,
     Focused = 2,
     AnchorValid = 4,
+    IntegratedUi = 8,
+    Preview = 16,
 }
 
 [Flags]
@@ -107,6 +110,8 @@ public struct KeyResponse
     public string Text;
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = Protocol.MaxTextChars)]
     public string Preedit;
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = Protocol.MaxTextChars)]
+    public string Candidates;
 }
 
 public static class ProtocolIo

@@ -29,6 +29,7 @@ enum class Command : std::uint32_t
     SetAsciiMode = 8,
     CommitText = 9,
     EndSession = 10,
+    SetUiIntegrated = 11,
 };
 
 enum class EditAction : std::uint32_t
@@ -45,6 +46,8 @@ enum RequestFlags : std::uint32_t
     RequestFlagKeyDown = 1u << 0,
     RequestFlagFocused = 1u << 1,
     RequestFlagAnchorValid = 1u << 2,
+    RequestFlagIntegratedUi = 1u << 3,
+    RequestFlagPreview = 1u << 4,
 };
 
 enum ResponseFlags : std::uint32_t
@@ -95,6 +98,7 @@ struct KeyResponse
     std::uint32_t textLength;
     WCHAR text[kMaxTextChars];
     WCHAR preedit[kMaxTextChars];
+    WCHAR candidates[kMaxTextChars];
 };
 #pragma pack(pop)
 

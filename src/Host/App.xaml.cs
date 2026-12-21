@@ -11,8 +11,11 @@ public partial class App : Application
     public static SettingsWindow? Settings { get; private set; }
     static PipeServer? _pipe;
 
-    public App()
+    readonly bool _embedding;
+
+    public App(bool embedding = false)
     {
+        _embedding = embedding;
         InitializeComponent();
     }
 
@@ -34,6 +37,24 @@ public partial class App : Application
         };
         _pipe = new PipeServer(Session);
         _pipe.Start();
+        try
+        {
+            HookInjector.InjectTip3(Path.Combine(AppContext.BaseDirectory, WeaselFluent.Shared.Ids.Tip3DllName));
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "WeaselFluentHook.txt"), ex.ToString());
+        }
+        try
+        {
+            LocalServer.Start();
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "WeaselFluentHost.crash.txt"), ex.ToString());
+            if (_embedding)
+                throw;
+        }
 
         try
         {

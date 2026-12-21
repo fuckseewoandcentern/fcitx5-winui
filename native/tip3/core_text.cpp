@@ -141,6 +141,22 @@ public:
                 getVk(keyEvent, &vk);
             ReleaseObj(keyEvent);
         }
+        if (vk == VK_PACKET)
+        {
+            BYTE state[256]{};
+            WCHAR ch = 0;
+            if (GetKeyboardState(state) && ToUnicode(VK_PACKET, 0, state, &ch, 1, 0) == 1)
+            {
+                if (ch == 0xF003) vk = VK_NEXT;
+                else if (ch == 0xF004) vk = VK_PRIOR;
+                else if (ch >= L'a' && ch <= L'z') vk = static_cast<UINT32>(ch - L'a' + L'A');
+                else if (ch >= L'A' && ch <= L'Z') vk = ch;
+                else if (ch >= L'0' && ch <= L'9') vk = ch;
+                else if (ch == L' ') vk = VK_SPACE;
+                else if (ch == L'\b') vk = VK_BACK;
+                else if (ch == L'\r') vk = VK_RETURN;
+            }
+        }
 
         KeyRequest req{};
         InitHeader(req.header, Command::KeyEvent, sizeof(req), GetTickCount64());

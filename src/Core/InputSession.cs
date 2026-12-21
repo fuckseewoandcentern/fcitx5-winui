@@ -38,6 +38,22 @@ public sealed class InputSession : IDisposable
         return state;
     }
 
+    public CandidateState HighlightCandidate(int index)
+    {
+        CandidateState state = _useRime ? Current : _dict.HighlightCandidate(index);
+        if (_useRime)
+            state.HighlightedIndex = index;
+        Current = state;
+        StateChanged?.Invoke(state);
+        return state;
+    }
+
+    public void SetIntegratedUi(bool integrated)
+    {
+        Current.IntegratedUi = integrated;
+        StateChanged?.Invoke(Current);
+    }
+
     public CandidateState SelectCandidate(int index)
     {
         CandidateState state = _useRime ? _rime.SelectCandidate(index) : _dict.SelectCandidate(index);

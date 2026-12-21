@@ -1,0 +1,41 @@
+name: build
+
+on:
+  push:
+    branches: [ main, "cursor/**" ]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Configure native TIP / TSF3
+        run: cmake -S native -B build/native -A x64
+
+      - name: Build native TIP / TSF3
+        run: cmake --build build/native --config Release
+
+      - name: Build WinUI 3 host
+        run: dotnet build src/Host/WeaselFluent.Host.csproj -c Release -p:Platform=x64
+
+      - name: Copy native binaries
+        run: |
+          $out = "src/Host/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64"
+          Copy-Item build/native/bin/WeaselFluent.Tip.dll $out -Force
+          Copy-Item build/native/bin/WeaselFluent.Tip3.dll $out -Force
+          Copy-Item build/native/bin/WeaselFluent.Probe.exe $out -Force
+
+      - name: Build and run tests
+        run: |
+          dotnet build src/Tests/WeaselFluent.Tests.csproj -c Release
+          dotnet src/Tests/bin/Release/net8.0-windows10.0.19041.0/WeaselFluent.Tests.dll
+
+      - name: Probe TSF3 symbols
+        run: build/native/bin/WeaselFluent.Probe.exe
+        continue-on-error: true

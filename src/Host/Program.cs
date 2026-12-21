@@ -40,8 +40,22 @@ public static class Program
             return 0;
         }
 
+        if (args.Any(a => a.Equals("--verify-registration", StringComparison.OrdinalIgnoreCase)))
+        {
+            Console.WriteLine(TsfRegistration.Verify());
+            return 0;
+        }
+
         if (args.Any(a => a.Equals("--verify", StringComparison.OrdinalIgnoreCase)))
             return Verify.Run();
+
+        var embedding = args.Any(a =>
+            a.Equals("-Embedding", StringComparison.OrdinalIgnoreCase) ||
+            a.Equals("/Embedding", StringComparison.OrdinalIgnoreCase));
+
+        using var instance = new Mutex(true, @"Local\WeaselFluent.Host.Singleton", out var created);
+        if (!created)
+            return 0;
 
         Bootstrap.Initialize(0x00010006);
         WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -49,7 +63,7 @@ public static class Program
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            new App();
+            new App(embedding);
         });
         return 0;
     }

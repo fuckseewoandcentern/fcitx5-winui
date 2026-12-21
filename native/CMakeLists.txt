@@ -35,6 +35,8 @@ add_library(WeaselFluent.Tip SHARED
     tip/dllmain.cpp
     tip/text_service.cpp
     tip/text_service.h
+    tip/ime_server.cpp
+    tip/ime_server.h
     tip/register.cpp
     tip/ipc_client.cpp
     tip/ipc_client.h
@@ -50,6 +52,7 @@ add_library(WeaselFluent.Tip3 SHARED
     tip3/ipc_client.cpp
     tip3/probe.cpp
     tip3/hooks.cpp
+    tip3/touch_keyboard.cpp
     tip3/tip3.def
 )
 target_include_directories(WeaselFluent.Tip3 PRIVATE

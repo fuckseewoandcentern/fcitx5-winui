@@ -47,23 +47,22 @@ public sealed class Tsf3Diagnostics
         };
 
         var sb = new StringBuilder();
-        sb.AppendLine($"Windows build {build} ({(server ? "server" : "client")} SKU)");
-        sb.AppendLine($"InputService.dll: {(present ? version : "missing")}");
-        sb.AppendLine($"DoesActiveInputProfileSupportTSF3: {YesNo(report.HasDoesSupportTsf3)}");
-        sb.AppendLine($"InputServiceFactory::CreateTsf3Processor: {YesNo(report.HasInputServiceFactory)}");
-        sb.AppendLine($"GipFactory::CreateTsf3Processor: {YesNo(report.HasGipFactory)}");
-        sb.AppendLine($"Feature_TSF3inWin32 hint: {YesNo(report.HasTsf3InWin32)}");
+        sb.AppendLine($"系统版本 {build}（{(server ? "服务器" : "客户端")}）");
+        sb.AppendLine($"InputService.dll：{(present ? version : "缺失")}");
+        sb.AppendLine($"DoesActiveInputProfileSupportTSF3：{YesNo(report.HasDoesSupportTsf3)}");
+        sb.AppendLine($"InputServiceFactory::CreateTsf3Processor：{YesNo(report.HasInputServiceFactory)}");
+        sb.AppendLine($"GipFactory::CreateTsf3Processor：{YesNo(report.HasGipFactory)}");
+        sb.AppendLine($"TSF3inWin32：{YesNo(report.HasTsf3InWin32)}");
         if (report.Win10Family)
         {
-            sb.AppendLine("Windows 10 21H2-family diagnosis:");
-            sb.AppendLine("- TSF3 category registration succeeds, so the profile appears in the language list.");
-            sb.AppendLine("- msctf/InputService IsTsf3ProfileSupported allowlists Microsoft IME CLSIDs only.");
-            sb.AppendLine("- DoesActiveInputProfileSupportTSF3 admits families 0xA/0xC/0xD, not a third-party internalId.");
-            sb.AppendLine("- CreateTsf3Processor only constructs ChsUni/Gip processors for those same families.");
-            sb.AppendLine("- FrontierIME's Win11 hook matches hardcoded internalId 0x00180804; Win10 admission is family/CLSID gated.");
-            sb.AppendLine("- Fix: hook IsTsf3ProfileSupported + DoesActive + CreateTsf3Processor and key off our profile identity.");
+            sb.AppendLine("Windows 10 21H2 系列：注册可以成功，但系统默认只放行微软输入法。");
+            sb.AppendLine("本项目通过 hook IsTsf3ProfileSupported、DoesActive 和 CreateTsf3Processor 放行本输入法。");
             if (server)
-                sb.AppendLine("- Server SKU also runs Tsf3OverrideUtil::IsRunningOnServerSku checks.");
+                sb.AppendLine("当前是服务器版本，同样走 21H2 的 TSF3 闸门。");
+        }
+        else
+        {
+            sb.AppendLine("Windows 11：同样注册 TSF3 / DualMode / LocalServer，并注入同一套 ctfmon hook。");
         }
         return new Tsf3Diagnostics
         {

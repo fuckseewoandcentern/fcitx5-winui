@@ -21,4 +21,5 @@ public sealed class CandidateState
     public int AnchorTop { get; set; }
     public int AnchorRight { get; set; }
     public int AnchorBottom { get; set; }
+    public bool IntegratedUi { get; set; }
 }

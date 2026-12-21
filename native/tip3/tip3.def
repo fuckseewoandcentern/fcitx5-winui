@@ -3,4 +3,5 @@ LIBRARY "WeaselFluent.Tip3.dll"
 EXPORTS
     StartWeaselTsf3Hooks
     StopWeaselTsf3Hooks
+    StartWeaselTouchKeyboardHook
     CreateWeaselTsf3Processor

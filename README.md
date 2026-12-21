@@ -31,7 +31,12 @@ dotnet build src/Host/WeaselFluent.Host.csproj -c Release -p:Platform=x64
 
 ```powershell
 .\WeaselFluent.Host.exe --register
+.\WeaselFluent.Host.exe --verify-registration
 ```
+
+Windows 10 与 Windows 11 都会注册 TSF3、DualMode、LocalServer，并把输入法加入中文输入法列表。
+
+触摸键盘会按微软拼音 TSF3 的布局表提供 12 键、单手/双手和手写，候选显示在键盘内的候选条里。
 
 诊断 21H2 / Win11 的 TSF3 闸门：
 

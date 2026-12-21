@@ -114,12 +114,16 @@ public sealed class DictionaryEngine
             case 0x25:
             case 0x26:
             case 0x21:
+                MovePage(-1);
+                break;
+            case 0x22:
+                MovePage(1);
+                break;
             case 0xBD:
                 MoveHighlight(-1);
                 break;
             case 0x27:
             case 0x28:
-            case 0x22:
             case 0xBB:
                 MoveHighlight(1);
                 break;
@@ -141,6 +145,17 @@ public sealed class DictionaryEngine
         }
 
         return Snapshot();
+    }
+
+    public CandidateState HighlightCandidate(int index)
+    {
+        var state = Snapshot();
+        if (index >= 0 && index < state.Candidates.Count)
+        {
+            _highlight = index;
+            return Snapshot();
+        }
+        return state;
     }
 
     public CandidateState SelectCandidate(int index)
@@ -189,5 +204,15 @@ public sealed class DictionaryEngine
         absolute = Math.Clamp(absolute, 0, all.Count - 1);
         _page = absolute / _pageSize;
         _highlight = absolute % _pageSize;
+    }
+
+    void MovePage(int delta)
+    {
+        var all = Lookup(_raw);
+        if (all.Count == 0)
+            return;
+        var pages = (all.Count + _pageSize - 1) / _pageSize;
+        _page = Math.Clamp(_page + delta, 0, Math.Max(0, pages - 1));
+        _highlight = 0;
     }
 }

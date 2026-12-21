@@ -1,4 +1,5 @@
 #include "text_service.h"
+#include "ime_server.h"
 #include "Protocol.h"
 
 HINSTANCE g_instance = nullptr;
@@ -40,6 +41,9 @@ public:
         auto* service = new TextService();
         const HRESULT hr = service->QueryInterface(riid, ppv);
         service->Release();
+        wchar_t line[96]{};
+        swprintf_s(line, L"CreateInstance hr=0x%08X", static_cast<unsigned>(hr));
+        OutputDebugStringW(line);
         return hr;
     }
     STDMETHODIMP LockServer(BOOL lock) override
@@ -82,3 +86,50 @@ STDAPI DllCanUnloadNow()
 
 STDAPI DllRegisterServer();
 STDAPI DllUnregisterServer();
+
+namespace
+{
+IClassFactory* g_localFactory = nullptr;
+DWORD g_localCookie = 0;
+}
+
+STDAPI StartWeaselLocalServer()
+{
+    if (g_localCookie != 0)
+        return S_FALSE;
+
+    auto* factory = CreateImeServerFactory();
+    const HRESULT hr = CoRegisterClassObject(
+        WeaselFluent::kTipClsid,
+        factory,
+        CLSCTX_LOCAL_SERVER,
+        REGCLS_MULTIPLEUSE | REGCLS_SUSPENDED,
+        &g_localCookie);
+    if (FAILED(hr))
+    {
+        factory->Release();
+        g_localCookie = 0;
+        return hr;
+    }
+    g_localFactory = factory;
+    const HRESULT resumed = CoResumeClassObjects();
+    wchar_t line[96]{};
+    swprintf_s(line, L"StartWeaselLocalServer hr=0x%08X", static_cast<unsigned>(resumed));
+    OutputDebugStringW(line);
+    return resumed;
+}
+
+STDAPI StopWeaselLocalServer()
+{
+    if (g_localCookie != 0)
+    {
+        CoRevokeClassObject(g_localCookie);
+        g_localCookie = 0;
+    }
+    if (g_localFactory)
+    {
+        g_localFactory->Release();
+        g_localFactory = nullptr;
+    }
+    return S_OK;
+}

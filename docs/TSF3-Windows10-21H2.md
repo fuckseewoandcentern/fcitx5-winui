@@ -84,7 +84,34 @@ if (internalId == 0x00180804 && frontierActive)
 
 身份判断读取 `KeyEventProcessor::s_activeInputProfile` 中的 LANGID、TIP CLSID 和 profile GUID，不再比较固定 `internalId`。
 
+Windows 10 21H2 与 Windows 11 的 `s_activeInputProfile` 内存布局不同。在 Server 2022 / 21H2 上实测为 `langid @ 0x08`、`tipClsid @ 0x0C`、`profileGuid @ 0x2C`；Windows 11 上 FrontierIME 使用的布局是 `langid @ 0x10`、`tipClsid @ 0x14`、`profileGuid @ 0x34`。hook 会同时匹配这两种布局，因此同一套注册和注入可以在 Windows 10 与 Windows 11 上工作。若只按 Windows 11 偏移读取，21H2 上会把当前输入法判成“不是本输入法”，表现为能注册、能切换，但按键仍是拉丁字母。
+
 符号通过 DbgHelp 按当前 `InputService.dll` / `msctf.dll` 解析，因此 Windows 11 与 Windows 10 21H2 走同一套注入流程。
+
+## 触摸键盘样式和键盘内组字
+
+触摸键盘不按语言代码选中文布局，而是用 `LayoutData.dll` 的 `GetKeyboardByTipString` 查当前 TIP 字符串。微软拼音 TSF3 的键是：
+
+```text
+0804:{5ec942f1-4fcf-4ca5-898c-f060e0065c6d}{6fd44d29-32d2-4478-8788-1551c35fa8dd}
+```
+
+它对应 `chinese-simp-mstsf3pinyin`，栈里包含：
+
+- `Stack.Narrow.chinese-simp-12key`
+- `Stack.OneTwoHanded.chinese-simp`
+- `Stack.Handwriting.Chinese-simp`
+
+第三方 TIP 不在这张表里，`GetKeyboardByTipString` 返回空，触摸键盘就只剩通用布局，候选也不会进键盘内的候选条。
+
+本项目把 `WeaselFluent.Tip3.dll` 复制到 `C:\ProgramData\WeaselFluent` 并授予 AppContainer 读取权限，再注入 `TextInputHost.exe` 和 `TabTip.exe`。`TextInputHost` 是打包进程，不能直接加载编译输出目录里的 DLL。
+
+注入后安装两处 hook：
+
+- `LayoutData!GetKeyboardByTipString`：当前 TIP 是本输入法时，改用微软拼音 TSF3 的 tip 字符串查找键盘。该键盘的栈包含 12 键、单手/双手和简体中文手写。
+- `tiptsf` 里应用触摸键盘布局的函数：当前活动配置是本输入法时，把布局改成 `TKBLT_OPTIMIZED` / `TKBL_OPT_SIMPLIFIED_CHINESE_PINYIN`。TSF3 激活不会把进程内 TIP 载入目标应用，所以 TabTip 原本问不到 `ITfFnGetPreferredTouchKeyboardLayout`。
+
+组字仍走本输入法的 TSF3 CoreText processor。候选通过 `ITfCandidateListUIElementBehavior` 和 `ITfIntegratableCandidateListUIElement` 交给触摸键盘，点选后在键盘内上屏。
 
 ## 使用
 
