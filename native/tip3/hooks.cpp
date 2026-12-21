@@ -22,14 +22,13 @@ using CreateGipFn = HRESULT(__fastcall*)(void* context, unsigned long internalId
 using IsTsf3ProfileSupportedFn = bool(__fastcall*)(const wchar_t* clsid, const wchar_t* profileGuid);
 using IsTsf3TipCapsFn = bool(__fastcall*)(void* self, unsigned long caps);
 
+// Windows 11 (FrontierIME) layout:
+//   langid @ 0x10, tipClsid @ 0x14, profileGuid @ 0x34
+// Windows 10 21H2 / Server 2022 layout, verified from InputService memory:
+//   langid @ 0x08, tipClsid @ 0x0C, category @ 0x1C, profileGuid @ 0x2C
 struct ProfileView
 {
-    BYTE prefix[0x10];
-    LANGID langid;
-    UINT16 reserved;
-    GUID tipClsid;
-    BYTE between[0x10];
-    GUID profileGuid;
+    BYTE bytes[0x58];
 };
 
 std::atomic_bool g_applied{ false };
@@ -72,19 +71,54 @@ bool IsOurClsidText(const wchar_t* text)
     return _wcsicmp(text, expected) == 0;
 }
 
+bool MatchProfileLayout(const BYTE* bytes, size_t langOff, size_t clsidOff, size_t profileOff)
+{
+    const LANGID langid = *reinterpret_cast<const LANGID*>(bytes + langOff);
+    const GUID& clsid = *reinterpret_cast<const GUID*>(bytes + clsidOff);
+    const GUID& profile = *reinterpret_cast<const GUID*>(bytes + profileOff);
+    return langid == WeaselFluent::kLangId &&
+        GuidEquals(clsid, WeaselFluent::kTipClsid) &&
+        GuidEquals(profile, WeaselFluent::kProfileGuid);
+}
+
 bool IsOurProfileActive()
 {
     if (!g_activeProfile)
         return false;
     ProfileView snapshot{};
     memcpy(&snapshot, g_activeProfile, sizeof(snapshot));
-    return snapshot.langid == WeaselFluent::kLangId &&
-        GuidEquals(snapshot.tipClsid, WeaselFluent::kTipClsid) &&
-        GuidEquals(snapshot.profileGuid, WeaselFluent::kProfileGuid);
+    return MatchProfileLayout(snapshot.bytes, 0x08, 0x0C, 0x2C) ||
+        MatchProfileLayout(snapshot.bytes, 0x10, 0x14, 0x34);
+}
+
+void LogActiveProfile(const wchar_t* where, unsigned long internalId)
+{
+    wchar_t line[256]{};
+    if (!g_activeProfile)
+    {
+        swprintf_s(line, L"[WeaselTIP3] %ls id=0x%08X active=null", where, internalId);
+        Log(line);
+        return;
+    }
+    ProfileView snapshot{};
+    memcpy(&snapshot, g_activeProfile, sizeof(snapshot));
+    const bool win10 = MatchProfileLayout(snapshot.bytes, 0x08, 0x0C, 0x2C);
+    const size_t langOff = win10 ? 0x08 : 0x10;
+    const size_t clsidOff = win10 ? 0x0C : 0x14;
+    const size_t profileOff = win10 ? 0x2C : 0x34;
+    const LANGID langid = *reinterpret_cast<const LANGID*>(snapshot.bytes + langOff);
+    wchar_t clsid[39]{};
+    wchar_t profile[39]{};
+    StringFromGUID2(*reinterpret_cast<const GUID*>(snapshot.bytes + clsidOff), clsid, 39);
+    StringFromGUID2(*reinterpret_cast<const GUID*>(snapshot.bytes + profileOff), profile, 39);
+    swprintf_s(line, L"[WeaselTIP3] %ls id=0x%08X lang=%04X clsid=%ls profile=%ls ours=%d",
+        where, internalId, langid, clsid, profile, IsOurProfileActive() ? 1 : 0);
+    Log(line);
 }
 
 bool __fastcall HookDoesSupport(void* self, unsigned long internalId)
 {
+    LogActiveProfile(L"DoesActive", internalId);
     if (IsOurProfileActive())
     {
         Log(L"[WeaselTIP3] DoesActiveInputProfileSupportTSF3 -> true");
@@ -95,6 +129,7 @@ bool __fastcall HookDoesSupport(void* self, unsigned long internalId)
 
 HRESULT __fastcall HookFactoryCreate(void* self, void* context, unsigned long internalId)
 {
+    LogActiveProfile(L"CreateTsf3Processor", internalId);
     if (IsOurProfileActive())
     {
         Log(L"[WeaselTIP3] CreateTsf3Processor for WinUI profile");
@@ -112,21 +147,23 @@ HRESULT __fastcall HookGipCreate(void* context, unsigned long internalId)
 
 bool __fastcall HookMsctfProfileSupported(const wchar_t* clsid, const wchar_t* profileGuid)
 {
+    wchar_t line[192]{};
+    swprintf_s(line, L"[WeaselTIP3] msctf IsTsf3ProfileSupported clsid=%ls ours=%d",
+        clsid ? clsid : L"(null)", IsOurClsidText(clsid) ? 1 : 0);
+    Log(line);
     if (IsOurClsidText(clsid))
-    {
-        Log(L"[WeaselTIP3] msctf IsTsf3ProfileSupported -> true");
         return true;
-    }
     return g_origMsctfProfile ? g_origMsctfProfile(clsid, profileGuid) : false;
 }
 
 bool __fastcall HookInputProfileSupported(const wchar_t* clsid, const wchar_t* profileGuid)
 {
+    wchar_t line[192]{};
+    swprintf_s(line, L"[WeaselTIP3] InputService IsTsf3ProfileSupported clsid=%ls ours=%d",
+        clsid ? clsid : L"(null)", IsOurClsidText(clsid) ? 1 : 0);
+    Log(line);
     if (IsOurClsidText(clsid))
-    {
-        Log(L"[WeaselTIP3] InputService IsTsf3ProfileSupported -> true");
         return true;
-    }
     return g_origInputProfile ? g_origInputProfile(clsid, profileGuid) : false;
 }
 

@@ -5,3 +5,5 @@ EXPORTS
     DllCanUnloadNow     PRIVATE
     DllRegisterServer   PRIVATE
     DllUnregisterServer PRIVATE
+    StartWeaselLocalServer
+    StopWeaselLocalServer

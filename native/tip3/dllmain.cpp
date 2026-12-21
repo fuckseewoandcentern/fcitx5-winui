@@ -3,6 +3,7 @@
 #include <Windows.h>
 
 extern "C" HRESULT WINAPI StartWeaselTsf3Hooks();
+extern "C" HRESULT WINAPI StartWeaselTouchKeyboardHook();
 
 namespace
 {
@@ -18,13 +19,28 @@ DWORD WINAPI HookThread(LPVOID)
     return 0;
 }
 
+const wchar_t* HostExeName()
+{
+    static wchar_t name[MAX_PATH]{};
+    if (name[0] == L'\0')
+    {
+        wchar_t path[MAX_PATH]{};
+        GetModuleFileNameW(nullptr, path, MAX_PATH);
+        const wchar_t* slash = wcsrchr(path, L'\\');
+        wcsncpy_s(name, slash ? slash + 1 : path, _TRUNCATE);
+    }
+    return name;
+}
+
 bool IsCtfmon()
 {
-    wchar_t path[MAX_PATH]{};
-    GetModuleFileNameW(nullptr, path, MAX_PATH);
-    const wchar_t* name = wcsrchr(path, L'\\');
-    name = name ? name + 1 : path;
-    return _wcsicmp(name, L"ctfmon.exe") == 0;
+    return _wcsicmp(HostExeName(), L"ctfmon.exe") == 0;
+}
+
+bool IsTouchKeyboardHost()
+{
+    return _wcsicmp(HostExeName(), L"TextInputHost.exe") == 0 ||
+        _wcsicmp(HostExeName(), L"TabTip.exe") == 0;
 }
 }
 
@@ -37,6 +53,10 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
         {
             HANDLE thread = CreateThread(nullptr, 0, HookThread, nullptr, 0, nullptr);
             if (thread) CloseHandle(thread);
+        }
+        else if (IsTouchKeyboardHost())
+        {
+            StartWeaselTouchKeyboardHook();
         }
     }
     return TRUE;

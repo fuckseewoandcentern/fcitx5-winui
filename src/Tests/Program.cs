@@ -26,5 +26,6 @@ Check(back.Header.Magic == Protocol.Magic, "protocol roundtrip");
 
 var probe = Tsf3Diagnostics.Collect();
 Check(probe.Build > 0, "os build");
+Check(probe.Summary.Contains("InputService.dll"), "diagnostics summary");
 Console.WriteLine(probe.Summary);
 return failures == 0 ? 0 : 1;

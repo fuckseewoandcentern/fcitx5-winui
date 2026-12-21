@@ -15,6 +15,8 @@ public static class Ids
     public static readonly Guid CatTsf3 = new("07DCB4AF-98DE-4548-BEF7-25BD45979A1F");
     public static readonly Guid CatDualMode = new("3AF314A2-D79F-4B1B-9992-15086D339B05");
     public static readonly Guid CatDisplayAttribute = new("046B8C80-1647-40F7-9B21-B93B81AABC1B");
+    public static readonly Guid CatSecureMode = new("49D2F9CE-1F5E-11D7-A6D3-00065B84435C");
+    public static readonly Guid CatInputModeCompartment = new("CCF05DD7-4A87-11D7-A6E2-00065B84435C");
 
     public const ushort LangId = 0x0804;
     public const string Description = "小狼毫 WinUI";

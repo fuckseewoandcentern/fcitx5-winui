@@ -54,6 +54,7 @@ public sealed class PipeServer : IDisposable
             StructSize = (uint)(Marshal.SizeOf<KeyResponse>() - Marshal.SizeOf<MessageHeader>()),
             Text = "",
             Preedit = "",
+            Candidates = "",
         };
 
         if (!ProtocolIo.IsValid(request.Header))
@@ -80,7 +81,13 @@ public sealed class PipeServer : IDisposable
                 _session.Hide();
                 return response;
             case IpcCommand.SelectCandidate:
-                state = _session.SelectCandidate((int)request.CandidateIndex);
+                state = (request.Flags & (uint)RequestFlags.Preview) != 0
+                    ? _session.HighlightCandidate((int)request.CandidateIndex)
+                    : _session.SelectCandidate((int)request.CandidateIndex);
+                break;
+            case IpcCommand.SetUiIntegrated:
+                _session.SetIntegratedUi((request.Flags & (uint)RequestFlags.IntegratedUi) != 0);
+                state = _session.Current;
                 break;
             default:
                 var keyDown = (request.Flags & (uint)RequestFlags.KeyDown) != 0 || command == IpcCommand.KeyEvent && request.VirtualKey != 0x10;
@@ -93,6 +100,7 @@ public sealed class PipeServer : IDisposable
         response.HighlightedIndex = (uint)state.HighlightedIndex;
         response.CandidateCount = (uint)state.Candidates.Count;
         response.Preedit = ProtocolIo.Clip(state.Preedit);
+        response.Candidates = ProtocolIo.Clip(string.Join("\n", state.Candidates.Select(c => c.Text)));
         if (!string.IsNullOrEmpty(state.CommitText))
         {
             response.Action = (uint)EditAction.Commit;
