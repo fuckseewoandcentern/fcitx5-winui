@@ -6,7 +6,7 @@ public sealed class DictionaryEngine
     string _raw = "";
     int _highlight;
     int _page;
-    int _pageSize = 5;
+    int _pageSize = 7;
     bool _ascii;
 
     public bool AsciiMode => _ascii;
@@ -156,6 +156,12 @@ public sealed class DictionaryEngine
             return Snapshot();
         }
         return state;
+    }
+
+    public CandidateState ChangePage(int delta)
+    {
+        MovePage(delta);
+        return Snapshot();
     }
 
     public CandidateState SelectCandidate(int index)

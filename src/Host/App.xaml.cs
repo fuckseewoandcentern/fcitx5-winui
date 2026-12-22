@@ -75,9 +75,15 @@ public partial class App : Application
                     new CandidateItem { Index = 0, Text = "你好" },
                     new CandidateItem { Index = 1, Text = "拟好" },
                     new CandidateItem { Index = 2, Text = "泥壕" },
+                    new CandidateItem { Index = 3, Text = "你" },
+                    new CandidateItem { Index = 4, Text = "呢" },
+                    new CandidateItem { Index = 5, Text = "尼" },
+                    new CandidateItem { Index = 6, Text = "拟" },
                 },
-                AnchorLeft = 400,
-                AnchorBottom = 400,
+                IsLastPage = false,
+                AnchorLeft = 280,
+                AnchorTop = 320,
+                AnchorBottom = 340,
             });
         }
 
