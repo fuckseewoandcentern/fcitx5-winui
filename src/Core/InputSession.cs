@@ -48,6 +48,32 @@ public sealed class InputSession : IDisposable
         return state;
     }
 
+    public void ApplyConfig()
+    {
+        _dict.SetPageSize(_config.PageSize);
+    }
+
+    public CandidateState ChangePage(int delta)
+    {
+        CandidateState state;
+        if (_useRime)
+        {
+            state = _rime.ProcessKey(delta > 0 ? 0x22u : 0x21u, true);
+        }
+        else
+        {
+            state = _dict.ChangePage(delta);
+        }
+        state.AnchorLeft = Current.AnchorLeft;
+        state.AnchorTop = Current.AnchorTop;
+        state.AnchorRight = Current.AnchorRight;
+        state.AnchorBottom = Current.AnchorBottom;
+        state.IntegratedUi = Current.IntegratedUi;
+        Current = state;
+        StateChanged?.Invoke(state);
+        return state;
+    }
+
     public void SetIntegratedUi(bool integrated)
     {
         Current.IntegratedUi = integrated;

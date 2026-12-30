@@ -6,7 +6,7 @@ Windows 10 21H2 上原项目 TSF3 只能注册、不能输入的原因和修复�
 
 ## 结构
 
-- `src/Host`：WinUI 3 候选窗、设置中心、托盘宿主
+- `src/Host`：WinUI 3 候选栏、设置中心、托盘宿主。候选栏和设置页按新版中文输入法的布局排列：圆角候选条、高亮候选、翻页和展开，以及常规、快捷键、外观、词库、高级、关于。
 - `src/Core`：词典 / Rime 后端、命名管道、TSF 注册、ctfmon 注入
 - `native/tip`：经典 TSF TIP DLL（给需要 in-proc 对象的客户端）
 - `native/tip3`：TSF3 CoreText processor + 系统 DLL hook

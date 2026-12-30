@@ -6,12 +6,13 @@ namespace WeaselFluent.Core;
 public sealed class AppConfig
 {
     public string Orientation { get; set; } = "horizontal";
-    public int PageSize { get; set; } = 5;
+    public int PageSize { get; set; } = 7;
     public string ThemeMode { get; set; } = "system";
-    public int FontSize { get; set; } = 14;
-    public int CornerRadius { get; set; } = 8;
+    public int FontSize { get; set; } = 16;
+    public int CornerRadius { get; set; } = 12;
     public bool ShowLabel { get; set; } = true;
-    public bool ShowPreedit { get; set; } = true;
+    public bool ShowPreedit { get; set; }
+    public string HighlightColor { get; set; } = "";
     public string Schema { get; set; } = "luna_pinyin";
     public string Backend { get; set; } = "auto";
     public bool EnableTsf3 { get; set; } = true;
